@@ -114,7 +114,7 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
   <div class="stats">
     <div class="stat"><b>3</b><span>public game-data sources joined per player</span></div>
     <div class="stat"><b>Daily</b><span>snapshots, so a month is a simple difference</span></div>
-    <div class="stat"><b>100</b><span>automated tests on the collector</span></div>
+    <div class="stat"><b>106</b><span>automated tests on the collector</span></div>
     <div class="stat"><b>0</b><span>third-party packages in data collection</span></div>
   </div>
 
@@ -169,14 +169,14 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
 <text class="t" x="125.0" y="282" text-anchor="middle" font-size="14">Sign-up page</text>
 <text class="s" x="125.0" y="300" text-anchor="middle">Google Apps Script web app</text>
 <text class="s" x="125.0" y="315" text-anchor="middle">join, verify, add picture,</text>
-<text class="s" x="125.0" y="330" text-anchor="middle">TempleOSRS and Discord</text>
-<text class="s" x="125.0" y="345" text-anchor="middle">link status</text>
+<text class="s" x="125.0" y="330" text-anchor="middle">TempleOSRS status and a</text>
+<text class="s" x="125.0" y="345" text-anchor="middle">Discord link code</text>
 <rect class="b person" x="30" y="560" width="190" height="60" rx="8"/>
 <text class="t" x="125.0" y="582" text-anchor="middle" font-size="14">Clan member</text>
 <text class="s" x="125.0" y="600" text-anchor="middle">signs up, gets tagged</text>
 <rect class="box" x="300" y="225" width="600" height="430" rx="12"/>
 <text class="h" x="318" y="250">Home PC collector</text>
-<text class="s" x="882" y="646" text-anchor="end">Python, SQLite, Windows Task Scheduler</text>
+<text class="s" x="882" y="646" text-anchor="end">Python, SQLite, Windows Task Scheduler; code pulled from a private GitHub repo</text>
 <text class="l" x="320" y="278" text-anchor="start">Every day</text>
 <rect class="b core" x="320" y="286" width="160" height="60" rx="8"/>
 <text class="t" x="400.0" y="308" text-anchor="middle" font-size="14">sync</text>
@@ -201,7 +201,7 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
 <text class="s" x="800.0" y="506" text-anchor="middle">recap + thread</text>
 <rect class="b core" x="320" y="560" width="560" height="56" rx="8"/>
 <text class="t" x="600.0" y="582" text-anchor="middle" font-size="13">Discord bot, always on</text>
-<text class="s" x="600.0" y="600" text-anchor="middle">/wrapped me, status and join; reads SQLite</text>
+<text class="s" x="600.0" y="600" text-anchor="middle">/wrapped me, status, link and join; reads SQLite</text>
 <rect class="b chat" x="940" y="466" width="230" height="150" rx="8"/>
 <text class="t" x="1055.0" y="488" text-anchor="middle" font-size="14">Discord server</text>
 <text class="s" x="1055.0" y="506" text-anchor="middle">one channel only:</text>
@@ -246,6 +246,7 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
     <li>Verified players get a personal link where they can add a character picture, check their status, or leave. Leaving removes their picture and stops collection.</li>
   </ol>
   <p>The page runs as a Google Apps Script web app with a Google Sheet behind it, which kept hosting free and let me reuse a deployment I already had. The page also shows each player whether their game data is reaching the collection-log tracker and whether the Discord bot has matched them to their Discord account, so they can fix a problem themselves instead of asking me.</p>
+  <p>Linking Discord takes one step. Each verified player's personal link shows a short code, an HMAC of their player name signed with a key only the page and the collector hold. Typing <code>/wrapped link</code> with that code in Discord proves the Discord account belongs to whoever signed up, with nothing extra stored on either side. Players who gave their Discord username at sign-up don't need the code at all: the bot matches them by name when it starts, and on a miss it pulls the latest sign-ups once before giving up.</p>
 
   <h2>Daily collection</h2>
   <p>Data collection is plain Python with SQLite and no third-party packages; Pillow and discord.py come in only for the cards and the bot. Windows Task Scheduler runs it every morning:</p>
@@ -274,23 +275,25 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
 
   <h2>Delivery on Discord</h2>
   <p>At noon on the 1st, the collector posts one recap message to a single Discord channel and puts every player's highlight image in a thread under it, tagging each player who has linked their Discord account. The bot is restricted to that one channel.</p>
-  <p>Between months, the bot answers slash commands: <code>/wrapped me</code> for your own progress so far, <code>/wrapped status</code> for whether you're set up correctly, and <code>/wrapped join</code> for how to sign up. When the bot matches someone to their Discord account, it reports that back to the sign-up page right away, so the player sees the change without waiting for the next daily run.</p>
+  <p>Between months, the bot answers slash commands: <code>/wrapped me</code> for your own progress so far, <code>/wrapped status</code> for whether you're set up correctly, <code>/wrapped link</code> to connect your Discord account, and <code>/wrapped join</code> for how to sign up. When the bot matches someone to their Discord account, it reports that back to the sign-up page right away, so the player sees the change without waiting for the next daily run.</p>
 
   <h2>Reliability and privacy</h2>
   <ul>
     <li><b>Runs on a home PC.</b> If the PC is off at a scheduled time, Windows runs the missed task as soon as it's back on, and the post step builds the month first if the build was missed.</li>
+    <li><b>Updates ship from GitHub.</b> The code lives in a private repo. Every 15 minutes the PC pulls new commits, runs the test suite and restarts the bot; if a test fails it rolls back to the last good version and logs which commit broke.</li>
     <li><b>Secrets stay out of code.</b> API keys and the bot token live in environment variables and Apps Script properties, and setup scripts read them as hidden input.</li>
     <li><b>Opt-in only.</b> Nobody is collected unless they signed up and verified, and anyone can leave from their own link at any time.</li>
     <li><b>Polite to free services.</b> Every outside API is called slowly and with caching, and the collection-log tracker is held to 5 requests a minute.</li>
   </ul>
 
   <h2>Testing</h2>
-  <p>The collector has 100 automated tests using only Python's built-in <code>unittest</code>. Network calls are replaced with recorded responses, so the whole suite runs offline in about 20 seconds. Tests cover the month math, the cards, the ownership check, sign-up sync, the Discord link reporting, and the catch-up behavior when a month wasn't built.</p>
+  <p>The collector has 106 automated tests using only Python's built-in <code>unittest</code>. Network calls are replaced with recorded responses, so the whole suite runs offline in about 20 seconds. Tests cover the month math, the cards, the ownership check, sign-up sync, the Discord linking (including a check that the page and the bot compute the same link code), and the catch-up behavior when a month wasn't built. The suite ignores the machine's real settings and keys, so running it on the live PC can't touch real services.</p>
 
   <h2>Stack</h2>
   <table>
     <tbody>
       <tr><th>Collector</th><td>Python standard library, SQLite, Windows Task Scheduler</td></tr>
+      <tr><th>Deploys</th><td>Private GitHub repo, pulled and tested on the PC every 15 minutes</td></tr>
       <tr><th>Sign-up</th><td>Google Apps Script web app, Google Sheets</td></tr>
       <tr><th>Data</th><td>OSRS hiscores, Wise Old Man, TempleOSRS</td></tr>
       <tr><th>Output</th><td>Pillow cards, Gemini images, discord.py bot</td></tr>
