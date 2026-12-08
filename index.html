@@ -381,7 +381,7 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); }
   </header>
 
   <section id="projects" aria-labelledby="proj-h">
-    <div class="sh"><h2 id="proj-h">Projects</h2><span class="count"><span class="num" data-to="5">5</span> featured</span></div>
+    <div class="sh"><h2 id="proj-h">Projects</h2><span class="count"><span class="num" data-to="6">6</span> featured</span></div>
     <div class="projects">
 
       <article class="proj lead">
@@ -411,6 +411,15 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); }
         <p>Texts two friend groups their event invites, collects Y/N RSVPs, nudges anyone who hasn't answered and keeps each group's Google Calendar current. It also sends change notices, weekly summaries, birthday and holiday messages, and Georgia election reminders.</p>
         <p class="finding">It moved from Telegram to Twilio SMS, with STOP and HELP opt-outs, because friends didn't want another app.</p>
         <div class="spec"><b>Runtime</b> Google Apps Script &middot; <b>Data</b> Google Calendar &middot; <b>Messaging</b> Twilio SMS (Telegram first)</div>
+      </article>
+
+      <article class="proj lead">
+        <div class="tagrow"><span class="tag">Data pipeline</span><span class="tag">Discord bot</span></div>
+        <h3>OSRS Wrapped: a monthly recap for a gaming clan</h3>
+        <p>A Spotify Wrapped style card each month for every friend in my Old School RuneScape clan who opts in, posted to our Discord with an AI-drawn highlight image of their own character. It snapshots three public game-data sources daily, builds the cards on the 1st and runs a slash-command bot in between.</p>
+        <p class="finding">The game has no sign-in for outside apps, so the sign-up page proves account ownership by asking for XP in one randomly chosen skill and checking the public hiscores.</p>
+        <div class="plinks"><a href="projects/osrs-wrapped.html">See the architecture</a></div>
+        <div class="spec"><b>Runtime</b> Python, SQLite, Task Scheduler &middot; <b>Sign-up</b> Google Apps Script &middot; <b>Output</b> Pillow, Gemini, discord.py</div>
       </article>
 
       <article class="proj">
