@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="OSRS Wrapped: a monthly, Spotify Wrapped style recap for an Old School RuneScape clan, built by Chase Koronkowski.">
+<meta property="og:title" content="OSRS Wrapped: a monthly recap for a gaming clan">
+<meta property="og:description" content="Data pipeline, ownership check, image generation and a Discord bot, end to end.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://chasekoronkowski.github.io/projects/osrs-wrapped.html">
+<meta property="og:image" content="https://chasekoronkowski.github.io/projects/osrs-wrapped-architecture.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d5c4c'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='15' fill='white' text-anchor='middle'%3ECK%3C/text%3E%3C/svg%3E">
+<title>OSRS Wrapped | Chase Koronkowski</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: same reading column and palette as the home page; the diagram breaks out wider. */
+:root {
+  --bg: #f6f8f7; --surface: #ffffff; --fg: #16201d; --muted: #5b6763; --line: #d8e0dc;
+  --accent: #1d5c4c; --accent-soft: #e2efe9;
+  --d-src: #fbf0d9; --d-src-s: #c99a3c; --d-cloud: #e3edf9; --d-cloud-s: #5b86c4;
+  --d-core: #e2efe9; --d-core-s: #1d5c4c; --d-db: #cfe5db; --d-chat: #ece6f7; --d-chat-s: #7a62b8;
+  --d-person: #f3f4f4; --d-person-s: #7b8580; --d-arrow: #5b6763;
+  --font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1513; --surface: #161e1b; --fg: #e3eae7; --muted: #9aa8a3; --line: #2a3632;
+    --accent: #74c6aa; --accent-soft: #1b2e28;
+    --d-src: #2e2615; --d-src-s: #c99a3c; --d-cloud: #17243a; --d-cloud-s: #6f9ad6;
+    --d-core: #1b2e28; --d-core-s: #74c6aa; --d-db: #21392f; --d-chat: #241d38; --d-chat-s: #a08ce0;
+    --d-person: #1d2522; --d-person-s: #7b8a85; --d-arrow: #9aa8a3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1513; --surface: #161e1b; --fg: #e3eae7; --muted: #9aa8a3; --line: #2a3632;
+  --accent: #74c6aa; --accent-soft: #1b2e28;
+  --d-src: #2e2615; --d-src-s: #c99a3c; --d-cloud: #17243a; --d-cloud-s: #6f9ad6;
+  --d-core: #1b2e28; --d-core-s: #74c6aa; --d-db: #21392f; --d-chat: #241d38; --d-chat-s: #a08ce0;
+  --d-person: #1d2522; --d-person-s: #7b8a85; --d-arrow: #9aa8a3;
+  color-scheme: dark;
+}
+:root[data-skin="terminal"] {
+  --bg: #070b08; --surface: #0c130e; --fg: #c9f7cf; --muted: #6fa079; --line: #1d3323;
+  --accent: #3dff8b; --accent-soft: #0f2a19;
+  --d-src: #0f2a19; --d-src-s: #ffd166; --d-cloud: #0f2a19; --d-cloud-s: #6fa079;
+  --d-core: #0c130e; --d-core-s: #3dff8b; --d-db: #0f2a19; --d-chat: #0f2a19; --d-chat-s: #6fa079;
+  --d-person: #0c130e; --d-person-s: #6fa079; --d-arrow: #6fa079;
+  --font-display: var(--font-mono); --font-body: var(--font-mono);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 400 16px/1.65 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 720px; margin: 0 auto; padding-block: 28px 80px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.08; letter-spacing: -.02em; margin: 18px 0 14px; }
+h2 { font-size: 22px; margin: 48px 0 10px; }
+h3 { font-size: 17px; margin: 26px 0 6px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 6px; }
+.back, .kicker { font: 500 13px/1 var(--font-mono); color: var(--muted); letter-spacing: .04em; }
+.back { text-decoration: none; color: var(--accent); }
+.lede { font-size: 18px; color: var(--fg); }
+.tagrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.tag { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 28px 0 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.stat b { display: block; font: 700 24px/1.1 var(--font-display); color: var(--accent); }
+.stat span { font-size: 13px; color: var(--muted); }
+figure { margin: 22px 0; }
+.wide { width: min(1100px, calc(100vw - 32px)); margin-left: 50%; transform: translateX(-50%); }
+.arch { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.arch .bg { fill: var(--surface); }
+figcaption { font: 400 13px/1.5 var(--font-mono); color: var(--muted); margin-top: 8px; text-align: center; }
+.note { background: var(--surface); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 0 8px 8px 0; margin: 18px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 10px 0 16px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12.5px/1.3 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+code { font: 400 .9em var(--font-mono); background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 640px) { .scroll { overflow-x: auto; } .scroll .arch { min-width: 760px; } }
+</style>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('ck-theme'); } catch (e) {}
+  if (t === 'light' || t === 'dark' || t === 'terminal') {
+    var r = document.documentElement;
+    r.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+    if (t === 'terminal') r.setAttribute('data-skin', 'terminal');
+  }
+})();
+</script>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="../#projects">&larr; All projects</a>
+
+  <h1>OSRS Wrapped: a monthly recap for a gaming clan</h1>
+  <p class="lede">Every month, each friend in my Old School RuneScape clan who opted in gets a Spotify Wrapped style card of their progress, plus a highlight image of their own character, posted to our Discord. I built the whole thing end to end: sign-up page, data collection, card and image generation, and a Discord bot.</p>
+  <div class="tagrow"><span class="tag">Data pipeline</span><span class="tag">Discord bot</span><span class="tag">Image generation</span><span class="tag">Python</span></div>
+
+  <div class="stats">
+    <div class="stat"><b>3</b><span>public game-data sources joined per player</span></div>
+    <div class="stat"><b>Daily</b><span>snapshots, so a month is a simple difference</span></div>
+    <div class="stat"><b>100</b><span>automated tests on the collector</span></div>
+    <div class="stat"><b>0</b><span>third-party packages in data collection</span></div>
+  </div>
+
+  <h2>How it fits together</h2>
+  <p>A small web app handles sign-ups. A Python collector on my home PC does everything else on a schedule: it syncs the sign-up list, snapshots each player's stats daily, builds the month's cards on the 1st and posts them. An always-on Discord bot answers questions in between.</p>
+  <figure class="wide scroll">
+<svg class="arch" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 715" role="img" aria-labelledby="arch-t arch-d" font-family="IBM Plex Sans, Segoe UI, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<title id="arch-t">OSRS Wrapped system architecture</title>
+<desc id="arch-d">Players sign up on a Google Apps Script page backed by a Google Sheet. A Python collector on a home PC syncs sign-ups, pulls daily stats from the OSRS hiscores, history from Wise Old Man and collection log items from TempleOSRS into SQLite, builds monthly Wrapped cards and highlight images with Gemini, and posts them to Discord, where an always-on bot answers slash commands.</desc>
+<defs>
+<style>
+.bg { fill: var(--surface, #ffffff); }
+.b { stroke-width: 1.5; }
+.src { fill: var(--d-src, #fbf0d9); stroke: var(--d-src-s, #c99a3c); }
+.cloud { fill: var(--d-cloud, #e3edf9); stroke: var(--d-cloud-s, #5b86c4); }
+.core { fill: var(--d-core, #e2efe9); stroke: var(--d-core-s, #1d5c4c); }
+.db { fill: var(--d-db, #cfe5db); stroke: var(--d-core-s, #1d5c4c); }
+.chat { fill: var(--d-chat, #ece6f7); stroke: var(--d-chat-s, #7a62b8); }
+.person { fill: var(--d-person, #f3f4f4); stroke: var(--d-person-s, #7b8580); }
+.box { fill: none; stroke: var(--d-core-s, #1d5c4c); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.t { fill: var(--fg, #16201d); font-weight: 600; }
+.s { fill: var(--muted, #5b6763); font-size: 11.5px; }
+.l { fill: var(--muted, #5b6763); font-size: 11px; }
+.h { fill: var(--fg, #16201d); font-weight: 700; font-size: 13px; }
+.hh { fill: var(--fg, #16201d); font-weight: 800; font-size: 22px; }
+.ar { fill: none; stroke: var(--d-arrow, #5b6763); stroke-width: 1.6; }
+.dash { stroke-dasharray: 5 4; }
+.hd { fill: var(--d-arrow, #5b6763); }
+</style>
+<marker id="he" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="hs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="hd" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<rect class="bg" x="0" y="0" width="1200" height="715" rx="12"/>
+<text class="hh" x="30" y="44">OSRS Wrapped: how it fits together</text>
+<text class="s" x="30" y="66" font-size="13">A monthly, Spotify Wrapped style recap of each opted-in player's Old School RuneScape progress</text>
+<rect class="b cloud" x="30" y="120" width="190" height="64" rx="8"/>
+<text class="t" x="125.0" y="142" text-anchor="middle" font-size="14">Google Sheet</text>
+<text class="s" x="125.0" y="160" text-anchor="middle">sign-ups, pictures</text>
+<rect class="b src" x="320" y="120" width="160" height="64" rx="8"/>
+<text class="t" x="400.0" y="142" text-anchor="middle" font-size="14">Wise Old Man</text>
+<text class="s" x="400.0" y="160" text-anchor="middle">history for new players</text>
+<rect class="b src" x="520" y="120" width="160" height="64" rx="8"/>
+<text class="t" x="600.0" y="142" text-anchor="middle" font-size="14">OSRS hiscores</text>
+<text class="s" x="600.0" y="160" text-anchor="middle">daily stats, verify</text>
+<rect class="b src" x="720" y="120" width="160" height="64" rx="8"/>
+<text class="t" x="800.0" y="142" text-anchor="middle" font-size="14">TempleOSRS</text>
+<text class="s" x="800.0" y="160" text-anchor="middle">collection log items</text>
+<rect class="b src" x="940" y="120" width="230" height="64" rx="8"/>
+<text class="t" x="1055.0" y="142" text-anchor="middle" font-size="14">Gemini image model</text>
+<text class="s" x="1055.0" y="160" text-anchor="middle">highlight backgrounds</text>
+<rect class="b cloud" x="30" y="260" width="190" height="120" rx="8"/>
+<text class="t" x="125.0" y="282" text-anchor="middle" font-size="14">Sign-up page</text>
+<text class="s" x="125.0" y="300" text-anchor="middle">Google Apps Script web app</text>
+<text class="s" x="125.0" y="315" text-anchor="middle">join, verify, add picture,</text>
+<text class="s" x="125.0" y="330" text-anchor="middle">TempleOSRS and Discord</text>
+<text class="s" x="125.0" y="345" text-anchor="middle">link status</text>
+<rect class="b person" x="30" y="560" width="190" height="60" rx="8"/>
+<text class="t" x="125.0" y="582" text-anchor="middle" font-size="14">Clan member</text>
+<text class="s" x="125.0" y="600" text-anchor="middle">signs up, gets tagged</text>
+<rect class="box" x="300" y="225" width="600" height="430" rx="12"/>
+<text class="h" x="318" y="250">Home PC collector</text>
+<text class="s" x="882" y="646" text-anchor="end">Python, SQLite, Windows Task Scheduler</text>
+<text class="l" x="320" y="278" text-anchor="start">Every day</text>
+<rect class="b core" x="320" y="286" width="160" height="60" rx="8"/>
+<text class="t" x="400.0" y="308" text-anchor="middle" font-size="14">sync</text>
+<text class="s" x="400.0" y="326" text-anchor="middle">sign-ups, pictures</text>
+<rect class="b core" x="520" y="286" width="160" height="60" rx="8"/>
+<text class="t" x="600.0" y="308" text-anchor="middle" font-size="14">collect</text>
+<text class="s" x="600.0" y="326" text-anchor="middle">hiscores snapshot</text>
+<rect class="b core" x="720" y="286" width="160" height="60" rx="8"/>
+<text class="t" x="800.0" y="308" text-anchor="middle" font-size="14">clog</text>
+<text class="s" x="800.0" y="326" text-anchor="middle">new log items</text>
+<rect class="b db" x="320" y="382" width="560" height="44" rx="8"/>
+<text class="t" x="600.0" y="409.0" text-anchor="middle" font-size="13">SQLite: players, daily snapshots, items, Wrapped</text>
+<text class="l" x="320" y="458" text-anchor="start">Monthly, on the 1st</text>
+<rect class="b core" x="320" y="466" width="160" height="64" rx="8"/>
+<text class="t" x="400.0" y="488" text-anchor="middle" font-size="14">Wrapped cards</text>
+<text class="s" x="400.0" y="506" text-anchor="middle">gains, ranks, Pillow</text>
+<rect class="b core" x="520" y="466" width="160" height="64" rx="8"/>
+<text class="t" x="600.0" y="488" text-anchor="middle" font-size="14">Highlight images</text>
+<text class="s" x="600.0" y="506" text-anchor="middle">player picture + art</text>
+<rect class="b core" x="720" y="466" width="160" height="64" rx="8"/>
+<text class="t" x="800.0" y="488" text-anchor="middle" font-size="14">post</text>
+<text class="s" x="800.0" y="506" text-anchor="middle">recap + thread</text>
+<rect class="b core" x="320" y="560" width="560" height="56" rx="8"/>
+<text class="t" x="600.0" y="582" text-anchor="middle" font-size="13">Discord bot, always on</text>
+<text class="s" x="600.0" y="600" text-anchor="middle">/wrapped me, status and join; reads SQLite</text>
+<rect class="b chat" x="940" y="466" width="230" height="150" rx="8"/>
+<text class="t" x="1055.0" y="488" text-anchor="middle" font-size="14">Discord server</text>
+<text class="s" x="1055.0" y="506" text-anchor="middle">one channel only:</text>
+<text class="s" x="1055.0" y="521" text-anchor="middle">monthly recap message,</text>
+<text class="s" x="1055.0" y="536" text-anchor="middle">thread of highlight images,</text>
+<text class="s" x="1055.0" y="551" text-anchor="middle">slash command replies</text>
+<path class="ar" d="M125,184 L125,258" marker-end="url(#he)" marker-start="url(#hs)"/>
+<path class="ar" d="M125,558 L125,382" marker-end="url(#he)"/>
+<text class="l" x="133" y="470" text-anchor="start">join, train a</text>
+<text class="l" x="133" y="484" text-anchor="start">named skill</text>
+<path class="ar" d="M220,282 L262,282 L262,100 L620,100 L620,118" marker-end="url(#he)"/>
+<text class="l" x="430" y="94" text-anchor="middle">verify ownership: XP gained in the named skill</text>
+<path class="ar" d="M222,316 L318,316" marker-end="url(#he)" marker-start="url(#hs)"/>
+<text class="l" x="259" y="308" text-anchor="middle">list, pictures</text>
+<text class="l" x="259" y="334" text-anchor="middle">links back</text>
+<path class="ar" d="M455,184 L455,284" marker-end="url(#he)"/>
+<path class="ar" d="M655,184 L655,284" marker-end="url(#he)"/>
+<path class="ar" d="M855,184 L855,284" marker-end="url(#he)"/>
+<path class="ar" d="M455,346 L455,380" marker-end="url(#he)"/>
+<path class="ar" d="M655,346 L655,380" marker-end="url(#he)"/>
+<path class="ar" d="M855,346 L855,380" marker-end="url(#he)"/>
+<path class="ar" d="M455,426 L455,464" marker-end="url(#he)"/>
+<path class="ar" d="M480,498 L518,498" marker-end="url(#he)"/>
+<path class="ar" d="M680,498 L718,498" marker-end="url(#he)"/>
+<path class="ar dash" d="M1055,184 L1055,446 L600,446 L600,464" marker-end="url(#he)"/>
+<text class="l" x="1062" y="330" text-anchor="start">no player names</text>
+<text class="l" x="1062" y="344" text-anchor="start">sent; refusal falls</text>
+<text class="l" x="1062" y="358" text-anchor="start">back to plain art</text>
+<path class="ar" d="M880,498 L938,498" marker-end="url(#he)"/>
+<path class="ar" d="M880,588 L938,588" marker-end="url(#he)" marker-start="url(#hs)"/>
+<text class="s" x="30" y="684">Keys and tokens live only in environment variables and Apps Script properties. Runs missed while the PC is off happen when it's back on.</text>
+<text class="s" x="30" y="702">TempleOSRS is called at most 5 times a minute. Players can leave from their personal link, which removes their picture.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmMmFjMzY2Mi1iNGY3LTQzZTAtYTMwZC1kMGFjMGYxY2RlNGQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaA66TuSD9WZI+lo11eeR5JkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphOGVmNzAwMy01Zjc5LTQxODYtOTg4MC03OTJhNmViYjVjOGZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNocc7SXAlaGp5BLDBTZIZgMQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg4ayMtUgcioJQtoQtDozF6M1CqY94VEHipNiDEqb7lAOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaO77YNaOOG/H+tkD1UuIrkQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIN61I2QUVKZsbC4Mj5gKFV+5OqCrgxziXKbQZ1xJ13mzZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSP3Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmYyYWMzNjYyLWI0ZjctNDNlMC1hMzBkLWQwYWMwZjFjZGU0ZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjc3MWFkYjFhLWMxMzgtNGI1ZS1hZmNiLWM4Y2RjMWZhOTk4NXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDhrIy1SByKglC2hC0OjMXozUKpj3hUQeKk2IMSpvuUA6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggqnZq9Egqmss0lYt5vpz0Q2O9B2qToziIrXZ+AZp3bgiiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggK4e7lixYlZzQ+zClh6OPXtuD08VqgDeDcpEWmJPt7rN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQGhG8hgjx6Sy3Z+PBK+SsxNeJ9zzhPAVNsUbfNRD2L1KJTSh/uZi0NJooII+LvchT4i1CpIZdaylNAwBeym8uGo=</c2pa:manifest></metadata></svg>
+    <figcaption>System architecture. Solid arrows carry data; dashed arrows are optional enrichment.</figcaption>
+  </figure>
+
+  <h2>Sign-up and proving you own the account</h2>
+  <p>Anyone can type any player name into a form, so the sign-up page has to check that the person actually plays that account. Logging in with the game's own account system isn't available to outside apps, so I used the public hiscores instead:</p>
+  <ol>
+    <li>The page records the player's current XP and asks them to train one specific, randomly chosen skill.</li>
+    <li>When they come back, it reads the hiscores again. XP gained in that exact skill, after the sign-up time, proves they control the account.</li>
+    <li>Verified players get a personal link where they can add a character picture, check their status, or leave. Leaving removes their picture and stops collection.</li>
+  </ol>
+  <p>The page runs as a Google Apps Script web app with a Google Sheet behind it, which kept hosting free and let me reuse a deployment I already had. The page also shows each player whether their game data is reaching the collection-log tracker and whether the Discord bot has matched them to their Discord account, so they can fix a problem themselves instead of asking me.</p>
+
+  <h2>Daily collection</h2>
+  <p>Data collection is plain Python with SQLite and no third-party packages; Pillow and discord.py come in only for the cards and the bot. Windows Task Scheduler runs it every morning:</p>
+  <table>
+    <thead><tr><th>Step</th><th>Source</th><th>What it stores</th></tr></thead>
+    <tbody>
+      <tr><td><code>sync</code></td><td>Sign-up sheet</td><td>Who is in, who left, pictures, Discord names</td></tr>
+      <tr><td><code>collect</code></td><td>OSRS hiscores</td><td>One snapshot per player per day: XP, levels, boss kills, activities</td></tr>
+      <tr><td>backfill</td><td>Wise Old Man</td><td>History for new players, so their first month isn't empty</td></tr>
+      <tr><td><code>clog</code></td><td>TempleOSRS</td><td>New collection log items, with a request limit of 5 a minute</td></tr>
+    </tbody>
+  </table>
+  <p>Storing daily snapshots, instead of only monthly ones, means a month's gains are just the last snapshot minus the first. It also means nothing is lost if a day is missed: the hiscores are running totals, so the next snapshot catches up.</p>
+
+  <h2>The monthly build</h2>
+  <p>On the 1st, the build step turns a month of snapshots into a set of cards for each player: XP gained, top skills, levels and milestones, boss of the month, clue scrolls, new collection log items, how many days they played, a rank climb on the official hiscores and a playful "persona" for the month. A group recap picks out the month's standouts, like the biggest rank climb. Cards are drawn with Pillow from fixed templates, so they are deterministic and cheap to rebuild.</p>
+  <p>A stat that went down is flagged and never shown as a gain, and a player who didn't play gets a friendly "rest month" card instead of a page of zeros.</p>
+
+  <h3>Highlight images</h3>
+  <p>For each player, the build picks their biggest moment of the month and asks an image model (Gemini) for background art of that scene, using the player's own character picture as a reference for how the adventurer should look. The month's numbers are then drawn on top. A few design choices keep this safe and predictable:</p>
+  <ul>
+    <li>Prompts are built from templates and never include a player's name. The default prompt describes the scene in plain words, without the game's or items' names; a self-hosted model can be given the real names instead.</li>
+    <li>If the model declines a prompt or fails, the card falls back to plain art instead of retrying the same request through another model.</li>
+    <li>Image providers sit behind a small interface and are tried in a set order, so a self-hosted model can be added with a setting. Each picture is made once and reused on reruns.</li>
+  </ul>
+
+  <h2>Delivery on Discord</h2>
+  <p>At noon on the 1st, the collector posts one recap message to a single Discord channel and puts every player's highlight image in a thread under it, tagging each player who has linked their Discord account. The bot is restricted to that one channel.</p>
+  <p>Between months, the bot answers slash commands: <code>/wrapped me</code> for your own progress so far, <code>/wrapped status</code> for whether you're set up correctly, and <code>/wrapped join</code> for how to sign up. When the bot matches someone to their Discord account, it reports that back to the sign-up page right away, so the player sees the change without waiting for the next daily run.</p>
+
+  <h2>Reliability and privacy</h2>
+  <ul>
+    <li><b>Runs on a home PC.</b> If the PC is off at a scheduled time, Windows runs the missed task as soon as it's back on, and the post step builds the month first if the build was missed.</li>
+    <li><b>Secrets stay out of code.</b> API keys and the bot token live in environment variables and Apps Script properties, and setup scripts read them as hidden input.</li>
+    <li><b>Opt-in only.</b> Nobody is collected unless they signed up and verified, and anyone can leave from their own link at any time.</li>
+    <li><b>Polite to free services.</b> Every outside API is called slowly and with caching, and the collection-log tracker is held to 5 requests a minute.</li>
+  </ul>
+
+  <h2>Testing</h2>
+  <p>The collector has 100 automated tests using only Python's built-in <code>unittest</code>. Network calls are replaced with recorded responses, so the whole suite runs offline in about 20 seconds. Tests cover the month math, the cards, the ownership check, sign-up sync, the Discord link reporting, and the catch-up behavior when a month wasn't built.</p>
+
+  <h2>Stack</h2>
+  <table>
+    <tbody>
+      <tr><th>Collector</th><td>Python standard library, SQLite, Windows Task Scheduler</td></tr>
+      <tr><th>Sign-up</th><td>Google Apps Script web app, Google Sheets</td></tr>
+      <tr><th>Data</th><td>OSRS hiscores, Wise Old Man, TempleOSRS</td></tr>
+      <tr><th>Output</th><td>Pillow cards, Gemini images, discord.py bot</td></tr>
+    </tbody>
+  </table>
+
+  <h2>What I'd do next</h2>
+  <ul>
+    <li>Move the collector and bot to a small always-on host so slash commands answer when my PC is asleep.</li>
+    <li>Add a year-end Wrapped that rolls up the twelve monthly builds.</li>
+    <li>Let players choose which stats appear on their card.</li>
+  </ul>
+
+  <footer>&copy; Chase Koronkowski &middot; <a href="../">chasekoronkowski.github.io</a></footer>
+</main>
+</body>
+</html>
