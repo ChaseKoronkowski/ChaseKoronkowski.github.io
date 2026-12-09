@@ -82,6 +82,7 @@ figure { margin: 22px 0; }
 .wide { width: min(1100px, calc(100vw - 32px)); margin-left: 50%; transform: translateX(-50%); }
 .arch { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .arch .bg { fill: var(--surface); }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 figcaption { font: 400 13px/1.5 var(--font-mono); color: var(--muted); margin-top: 8px; text-align: center; }
 .note { background: var(--surface); border-left: 3px solid var(--accent); padding: 12px 14px; border-radius: 0 8px 8px 0; margin: 18px 0; }
 table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 10px 0 16px; }
@@ -114,7 +115,7 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
   <div class="stats">
     <div class="stat"><b>3</b><span>public game-data sources joined per player</span></div>
     <div class="stat"><b>Daily</b><span>snapshots, so a month is a simple difference</span></div>
-    <div class="stat"><b>106</b><span>automated tests on the collector</span></div>
+    <div class="stat"><b>133</b><span>automated tests on the collector</span></div>
     <div class="stat"><b>0</b><span>third-party packages in data collection</span></div>
   </div>
 
@@ -274,8 +275,24 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
   </ul>
 
   <h2>Delivery on Discord</h2>
-  <p>At noon on the 1st, the collector posts one recap message to a single Discord channel and puts every player's highlight image in a thread under it, tagging each player who has linked their Discord account. The bot is restricted to that one channel.</p>
+  <p>At noon on the 1st, the collector posts one recap message to a single Discord channel and puts one highlight card per player in a thread under it, tagging each player who has linked their Discord account. Each player's full set of stat cards goes to them privately by DM, so the channel stays short. The bot is restricted to that one channel.</p>
+  <p>Card backgrounds come from a shared library of pictures sorted by scene (a skill, a boss, a persona), so a month's cards reuse art instead of generating a new image for every player.</p>
   <p>Between months, the bot answers slash commands: <code>/wrapped me</code> for your own progress so far, <code>/wrapped status</code> for whether you're set up correctly, <code>/wrapped link</code> to connect your Discord account, and <code>/wrapped join</code> for how to sign up. When the bot matches someone to their Discord account, it reports that back to the sign-up page right away, so the player sees the change without waiting for the next daily run.</p>
+
+  <h2>See it in action</h2>
+  <p>These are the bot's real output for a demo month. The players are made up and the backgrounds are the plain fallback art, so no real accounts or servers are shown; the Discord window around each one is redrawn to match.</p>
+  <figure class="shot">
+    <img src="osrs-wrapped-monthly-post.png" width="1000" height="1670" loading="lazy" alt="Discord channel showing the November recap message with a server recap card, and a thread below it with one highlight card for each of six players.">
+    <figcaption>The monthly post: a server recap, then one highlight card per player in the thread.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="osrs-wrapped-dm.png" width="1000" height="949" loading="lazy" alt="A direct message from the bot with eight stat cards for one player: summary, XP by day, top skills, milestones, collection log, activity calendar, rank climb and persona.">
+    <figcaption>The private DM: every stat card for one player.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img src="osrs-wrapped-welcome.png" width="1000" height="654" loading="lazy" alt="Welcome message for a new member with a card showing their account type, combat level, total level and three starting highlights.">
+    <figcaption>A welcome card when someone new signs up.</figcaption>
+  </figure>
 
   <h2>Reliability and privacy</h2>
   <ul>
@@ -287,7 +304,7 @@ footer { font: 400 12.5px/1.6 var(--font-mono); color: var(--muted); margin-top:
   </ul>
 
   <h2>Testing</h2>
-  <p>The collector has 106 automated tests using only Python's built-in <code>unittest</code>. Network calls are replaced with recorded responses, so the whole suite runs offline in about 20 seconds. Tests cover the month math, the cards, the ownership check, sign-up sync, the Discord linking (including a check that the page and the bot compute the same link code), and the catch-up behavior when a month wasn't built. The suite ignores the machine's real settings and keys, so running it on the live PC can't touch real services.</p>
+  <p>The collector has 133 automated tests using only Python's built-in <code>unittest</code>. Network calls are replaced with recorded responses, so the whole suite runs offline in about 20 seconds. Tests cover the month math, the cards, the ownership check, sign-up sync, the Discord linking (including a check that the page and the bot compute the same link code), and the catch-up behavior when a month wasn't built. The suite ignores the machine's real settings and keys, so running it on the live PC can't touch real services.</p>
 
   <h2>Stack</h2>
   <table>
